@@ -1,29 +1,31 @@
 # RiskLens — API Design
 
-Two endpoints for v1.0, matching the PRD's single-applicant-scoring scope exactly. No implementation code here — contract only, per today's rules.
+Two endpoints for v1.0, matching the PRD's single-applicant-scoring scope exactly. No implementation code here — contract only.
 
-## Feature List (proposed today, validated against real data on Day 3)
+> **Updated Day 4:** The feature list below reflects the version validated against real LendingClub data (see `docs/feature_spec.md` for the full validation, including two substitutions and the reasoning for three additional exclusions found during real-data testing). This supersedes the proposed list from Day 2.
 
-Based on standard LendingClub origination-time fields (no post-origination/leakage fields, consistent with PRD Section 9):
+## Feature List (validated against real data — see docs/feature_spec.md)
 
 | Field | Type | Notes |
 |---|---|---|
 | loan_amount | float | Requested loan amount, USD |
-| term_months | enum: 36, 60 | Loan term |
+| term_60_months | bool | true = 60-month term, false = 36-month term |
 | interest_rate | float | Annual interest rate, % |
-| grade | enum: A-G | LendingClub's own origination-time risk grade |
+| fico_score | int | Origination-time FICO score (replaces "grade" — not available in the validated data source; FICO is an equally legitimate, more granular origination-time signal) |
 | annual_income | float | Applicant's stated annual income, USD |
 | dti | float | Debt-to-income ratio, % |
 | employment_length_years | int, 0-10 | 10 = "10+ years" |
-| home_ownership | enum: RENT, OWN, MORTGAGE, OTHER | |
-| purpose | enum: debt_consolidation, credit_card, home_improvement, major_purchase, small_business, other | |
-| earliest_credit_line_years | float | Years since first credit line opened |
+| home_ownership | enum: MORTGAGE, OWN, RENT, OTHER, NONE | |
+| purpose | enum: car, credit_card, debt_consolidation, educational, home_improvement, house, major_purchase, medical, moving, other, renewable_energy, small_business, vacation, wedding | |
 | open_accounts | int | Number of currently open credit lines |
 | total_credit_lines | int | Total credit lines ever opened |
 | revolving_utilization | float | % of revolving credit currently used |
 | delinquencies_2yrs | int | Count of delinquencies in the past 2 years (bureau data pulled at origination — legitimate, not leakage) |
 | public_records | int | Count of derogatory public records |
 | verification_status | enum: Verified, Source Verified, Not Verified | Income verification status |
+
+**Dropped from the Day 2 proposal:** `earliest_credit_line_years` — not present in the validated real data source.
+**Excluded on discovery (see docs/feature_spec.md for evidence):** `last_fico_range_high` (confirmed data leakage), `zip_code` (fair-lending exclusion), `installment` (collinear with loan_amount).
 
 Risk tiers (from Day 1 Blueprint, to be confirmed against the real test-set score distribution on Day 5): **Low** < 10%, **Medium** 10-30%, **High** > 30%.
 
@@ -56,42 +58,40 @@ Risk tiers (from Day 1 Blueprint, to be confirmed against the real test-set scor
 
 ```json
 {
-  "loan_amount": 15000,
-  "term_months": 36,
-  "interest_rate": 12.5,
-  "grade": "B",
-  "annual_income": 65000,
-  "dti": 18.4,
-  "employment_length_years": 6,
-  "home_ownership": "MORTGAGE",
-  "purpose": "debt_consolidation",
-  "earliest_credit_line_years": 11,
-  "open_accounts": 8,
-  "total_credit_lines": 22,
-  "revolving_utilization": 42.1,
+  "loan_amount": 5000,
+  "term_60_months": false,
+  "interest_rate": 10.65,
+  "fico_score": 739,
+  "annual_income": 24000,
+  "dti": 27.65,
+  "employment_length_years": 10,
+  "home_ownership": "RENT",
+  "purpose": "credit_card",
+  "open_accounts": 3,
+  "total_credit_lines": 9,
+  "revolving_utilization": 83.7,
   "delinquencies_2yrs": 0,
   "public_records": 0,
-  "verification_status": "Source Verified"
+  "verification_status": "Verified"
 }
 ```
 
 **Response (200):**
 ```json
 {
-  "probability": 0.14,
+  "probability": 0.22,
   "risk_tier": "Medium",
   "top_factors": [
-    { "feature": "revolving_utilization", "direction": "increased_risk", "explanation": "High revolving utilization (42%) increased predicted risk." },
-    { "feature": "dti", "direction": "decreased_risk", "explanation": "A relatively low DTI (18.4%) decreased predicted risk." },
-    { "feature": "employment_length_years", "direction": "decreased_risk", "explanation": "6 years of employment history decreased predicted risk." }
+    { "feature": "revolving_utilization", "direction": "increased_risk", "explanation": "High revolving utilization (84%) increased predicted risk." },
+    { "feature": "dti", "direction": "increased_risk", "explanation": "A relatively high DTI (27.65%) increased predicted risk." },
+    { "feature": "employment_length_years", "direction": "decreased_risk", "explanation": "10 years of employment history decreased predicted risk." }
   ]
 }
 ```
 
 **Validation (via Pydantic, enforced before the model ever runs):**
-- All 16 fields required, no optional fields in v1.0
-- `term_months` must be exactly 36 or 60
-- `grade` must be one of A-G
+- All 15 fields required, no optional fields in v1.0
+- `fico_score` bounded to a realistic range (roughly 300-850)
 - `dti`, `revolving_utilization` bounded 0-100
 - `annual_income`, `loan_amount` must be positive
 - `employment_length_years` bounded 0-10

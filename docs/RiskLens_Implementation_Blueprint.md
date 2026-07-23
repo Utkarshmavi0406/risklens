@@ -5,6 +5,8 @@
 
 > **Changelog — Day 2 update:** The original "Day 2 — Data Exploration & Architecture" plan has been superseded. Actual Day 2 became a full System Design session (tech stack, architecture, DB, API, UI, project structure) — see `docs/ARCHITECTURE.md`, `docs/SCHEMA.md`, `docs/API.md`, `docs/UI-WIREFRAMES.md`, `docs/PROJECT-STRUCTURE.md`. The lightweight data-exploration tasks originally planned for Day 2 are now folded into Day 3 below, alongside environment/pipeline setup. **Day 10 deployment date is unaffected.**
 
+> **Changelog — Day 4 update:** Actual capstone Day 3 turned out to be environment/repository setup *only* — the data-exploration and cleaning-pipeline work merged into "Day 3" above didn't happen until today (capstone Day 4). Rather than continue renumbering every subsequent day each time the calendar and content drift apart, **calendar day labels below are now treated as "when this stage was actually completed," not a fixed prediction.** The content *sequence* (data cleaning → baseline model → XGBoost → SHAP → API → frontend → testing → deployment) remains the real source of truth for order and dependencies — that hasn't changed and won't. "Day 3" below is now fully complete (data cleaning ran successfully against real data today); the next content step is the baseline model.
+
 **Finalized tech stack** (confirmed Day 2 — see `docs/ARCHITECTURE.md` for full rationale):
 - **Data/ML:** Python, pandas, scikit-learn, XGBoost, SHAP, joblib
 - **API:** FastAPI + uvicorn, Pydantic for validation
@@ -26,7 +28,14 @@ Full technical blueprint completed: finalized tech stack, Mermaid architecture d
 
 ---
 
-## Day 3 — Design + Setup: Data Exploration & Pipeline
+## Day 3 — Design + Setup: Data Exploration & Pipeline (Complete)
+
+**Completed today (capstone Day 4).** Real LendingClub data (39,252 loans, 2007 vintage) was downloaded, the target variable direction was confirmed via correlation analysis (not assumed), and the proposed 16-field feature list from Day 2 was validated against actual data — 14 fields matched directly, 1 was substituted (`grade` → `fico_score`, since letter grade wasn't in this data source), and 1 was dropped (`earliest_credit_line_years`, not available). Three additional columns were found and excluded for specific, evidence-backed reasons: `last_fico_range_high` (confirmed data leakage via correlation comparison), `zip_code` (fair-lending exclusion), and `installment` (collinear with loan amount). Full detail in `docs/feature_spec.md`. `src/clean_data.py` ran successfully end-to-end, producing a zero-null, 39,252-row, 35-column dataset with a 14.4% default rate — inside the range the Day 1 PRD anticipated.
+
+**Handoff to the next content step (baseline model):** `data/processed/clean_loans.csv` is model-ready. Paste `docs/feature_spec.md` and the printed pipeline output into the next session — the cleaning step is done, don't redo it.
+
+<details>
+<summary>Original Day 3 plan (for reference — superseded by the results above)</summary>
 
 **Objective:** Explore the LendingClub dataset, confirm the target variable and feature list against real data (proposed yesterday in `docs/API.md`), set up the project environment, and build a repeatable data-cleaning pipeline.
 
@@ -78,6 +87,8 @@ README.md
 **Expected project state / screenshots to capture:** Terminal output showing the cleaning script run successfully with row count + class balance printed; the `loan_status` value counts output.
 
 **Handoff notes for Day 4:** Paste `clean_data.py`, `docs/feature_spec.md`, and the printed output summary (row count, class balance, column list) into tomorrow's chat. Day 4 starts model training directly from `data/processed/clean_loans.csv` — the cleaning step is done, don't redo it.
+
+</details>
 
 ---
 
