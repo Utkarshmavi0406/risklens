@@ -93,7 +93,18 @@ README.md
 ---
 
 
-## Day 4 — Implementation: Baseline Model + Evaluation Framework
+## Day 4 — Implementation: Baseline Model + Evaluation Framework (Complete)
+
+**Completed today.** `src/evaluate.py` was built first as a shared module (AUC, KS-statistic, confusion matrix, precision/recall) so the baseline and the XGBoost model (next content step) are judged identically. `src/train_baseline.py` trained a `LogisticRegression(class_weight='balanced')` on the real 39,252-row dataset from the previous session, using a stratified 80/20 split and a `StandardScaler` fit on train only.
+
+**Real results:** AUC 0.6998, KS-statistic 0.297 on the held-out test set — a credible, realistic baseline for a ~15-feature credit model (not suspiciously perfect, which would suggest leftover leakage; not near-random, which would suggest a broken pipeline). Train AUC (0.6963) and test AUC (0.6998) are essentially identical — no overfitting. Every artifact was independently verified: the saved model and scaler were reloaded fresh (simulating a new process, the same way the API will load them later) and produced a sensible, correctly-ordered prediction on a real row.
+
+**This is the number XGBoost needs to beat, or justify not beating,** in `docs/model_comparison.md` during the next content step.
+
+**Handoff to the next content step (XGBoost + model selection):** `models/baseline_logreg.pkl`, `models/preprocessor.pkl`, `reports/metrics_baseline.json`, and `src/evaluate.py` all carry forward unchanged. `src/train_xgboost.py` will reuse `evaluate.py` directly.
+
+<details>
+<summary>Original Day 4 plan (for reference — superseded by the results above)</summary>
 
 **Objective:** Train a Logistic Regression baseline and build the shared evaluation framework both models will be judged against.
 
@@ -135,6 +146,8 @@ reports/metrics_baseline.json
 **Expected project state / screenshots:** Console output showing baseline AUC and KS-statistic — this is the number Day 5's XGBoost model needs to beat (or justify not beating).
 
 **Handoff notes for Day 5:** Paste metrics_baseline.json and evaluate.py into tomorrow's chat. Day 5 trains XGBoost using these exact same evaluation functions for a fair, apples-to-apples comparison.
+
+</details>
 
 ---
 
