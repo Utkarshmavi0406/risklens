@@ -151,7 +151,18 @@ reports/metrics_baseline.json
 
 ---
 
-## Day 5 — Implementation: XGBoost Model + Model Selection
+## Day 5 — Implementation: XGBoost Model + Model Selection (Complete)
+
+**Completed today.** XGBoost trained on the identical stratified split used for the Logistic Regression baseline, evaluated with the same shared `evaluate.py` functions, and compared honestly rather than automatically favoring the higher number.
+
+**Real results:** AUC 0.7057 vs. baseline's 0.6998 (+0.0059), KS-statistic 0.3037 vs. 0.297 (+0.0067). **This is a real but modest improvement** — small enough that a stricter statistical test would be needed to fully rule out sampling noise on a 7,851-row test set. XGBoost was selected primarily because the improvement is consistently positive across both independent metrics, and because it pairs naturally with SHAP's faster, exact `TreeExplainer` for the next content step — not because the margin alone was decisive. `docs/model_comparison.md` documents explicitly that a reviewer prioritizing interpretability over a ~0.6-point AUC gain could reasonably choose the baseline instead, and that would be a defensible, different call.
+
+`models/final_model.pkl` was independently verified to be a correct, working copy of the selected XGBoost model — reloaded fresh and confirmed to produce identical predictions to `xgboost_model.pkl` directly.
+
+**Handoff to the next content step (SHAP explainability):** `models/final_model.pkl` is the canonical artifact. SHAP's `TreeExplainer` will be built against this exact file.
+
+<details>
+<summary>Original Day 5 plan (for reference — superseded by the results above)</summary>
 
 **Objective:** Train an XGBoost model, compare it against Day 4's baseline on identical metrics, and select the final model with a documented, defensible rationale.
 
@@ -191,6 +202,8 @@ docs/model_comparison.md
 **Expected project state / screenshots:** model_comparison.md rendered, showing both models' AUC/KS side by side and the final decision.
 
 **Handoff notes for Day 6:** Paste model_comparison.md and confirm the exact path/format of final_model.pkl into tomorrow's chat. Day 6 adds SHAP explainability on top of this exact final model — no retraining.
+
+</details>
 
 ---
 
