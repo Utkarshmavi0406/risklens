@@ -207,7 +207,16 @@ docs/model_comparison.md
 
 ---
 
-## Day 6 — Implementation: SHAP Explainability
+## Day 6 — Implementation: SHAP Explainability (Complete)
+
+**Completed today.** `src/explain.py` built a `RiskExplainer` class wrapping `final_model.pkl` with a `shap.TreeExplainer`, built once and reused (not rebuilt per prediction). Tested on 3 real dataset rows spanning the risk range: a 2.4% low-risk prediction (actual outcome: fully paid), a 91.6% high-risk prediction (actual outcome: defaulted), and a 15.0% borderline case — the model's predictions agreed with real recorded outcomes on both extremes.
+
+**An honest limitation was found and documented, not hidden:** investigating the high-risk sample's factors surfaced that its DTI (1.22%, 3rd percentile — unusually low) had a *positive* SHAP value, meaning the model treats this specific applicant's low DTI as risk-*increasing*, counter to population-level intuition. This was verified directly (not assumed to be a bug) and documented in `reports/shap_sample_outputs.md` as a real, known property of tree-model SHAP values: row-specific, interaction-aware contributions can diverge from population averages, especially in sparse regions of the feature space.
+
+`data/sample_applicants.json` was generated from 3 real dataset rows (low/high/medium risk), in the raw API-facing format — these become both the API's test fixtures and the frontend's quick-select buttons later.
+
+<details>
+<summary>Original Day 6 plan (for reference — superseded by the results above)</summary>
 
 **Objective:** Add SHAP-based explainability so every prediction comes with a ranked, plain-English list of what drove the score.
 
@@ -245,9 +254,28 @@ reports/shap_sample_outputs.md
 
 **Handoff notes for Day 7:** Paste explain.py and one full example output into tomorrow's chat. Day 7 wraps this exact function in a FastAPI endpoint — the explanation logic itself is done.
 
+</details>
+
 ---
 
-## Day 7 — Implementation: FastAPI Backend
+## Day 7 — Implementation: FastAPI Backend (Complete)
+
+**Completed today, same session as SHAP** — the capstone template's Day 7 topic ("Product Refinement & UI") assumed an existing UI to polish, which didn't fit RiskLens's actual real build order (no frontend exists yet). Since there was nothing to polish, today accelerated to build both SHAP and the API instead, to reach an actually deployable state.
+
+**Real, HTTP-level verification performed** (not just direct function calls): the server was started for real, and hit with actual `curl` requests.
+- `GET /health` → `200 {"status":"ok","model_loaded":true}`
+- `POST /predict` with a real high-risk profile → `200`, probability 0.9164, matching the direct-function test exactly
+- Missing required fields → `422` with clear per-field detail
+- Out-of-range value (`fico_score: 9999`) → `422` with a clear message
+- Invalid enum value (`home_ownership: "SPACESHIP"`) → `422` listing the valid options
+- A second valid profile (low-risk) → `200`, probability 0.0242, matching the direct-function test
+
+**The encoding layer (`api/model_loader.py`) — the most bug-prone part of the whole system** — was verified by encoding all 3 sample applicants from their raw API format and confirming the resulting predictions exactly matched the predictions computed by feeding the model the original training-format rows directly. A silent column-order or one-hot mismatch here would have produced wrong predictions with no error — this was checked, not assumed.
+
+**Handoff to the next content step (frontend):** `api/main.py`, `api/schemas.py`, `api/model_loader.py` are complete and tested. A frontend `fetch()` call to `POST /predict` needs no further backend changes — the contract is stable.
+
+<details>
+<summary>Original Day 7 plan (for reference — superseded by the results above)</summary>
 
 **Objective:** Wrap the trained model and explainability function in a FastAPI backend with a clean, validated prediction endpoint.
 
@@ -288,6 +316,8 @@ api/model_loader.py
 **Expected project state / screenshots:** Screenshot of the FastAPI /docs page showing a successful /predict call and its JSON response.
 
 **Handoff notes for Day 8:** Paste api/main.py and one sample request/response pair into tomorrow's chat. Day 8 builds the frontend that calls this exact endpoint — the backend contract is now fixed.
+
+</details>
 
 ---
 
