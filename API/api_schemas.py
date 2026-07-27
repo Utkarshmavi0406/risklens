@@ -6,7 +6,7 @@ happens automatically via these type annotations before the model ever
 runs — an invalid request never reaches the prediction logic.
 """
 from enum import Enum
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class HomeOwnership(str, Enum):
@@ -50,12 +50,26 @@ class ApplicantInput(BaseModel):
     employment_length_years: int = Field(..., ge=0, le=10, description="10 = '10+ years'")
     home_ownership: HomeOwnership
     purpose: Purpose
-    open_accounts: int = Field(..., ge=0, description="Number of currently open credit lines")
-    total_credit_lines: int = Field(..., ge=0, description="Total credit lines ever opened")
+    open_accounts: int = Field(..., ge=0, le=60, description="Number of currently open credit lines")
+    total_credit_lines: int = Field(..., ge=0, le=120, description="Total credit lines ever opened")
     revolving_utilization: float = Field(..., ge=0, le=100, description="% of revolving credit used")
-    delinquencies_2yrs: int = Field(..., ge=0, description="Delinquencies in the past 2 years")
-    public_records: int = Field(..., ge=0, description="Derogatory public records")
+    delinquencies_2yrs: int = Field(..., ge=0, le=20, description="Delinquencies in the past 2 years")
+    public_records: int = Field(..., ge=0, le=10, description="Derogatory public records")
     verification_status: VerificationStatus
+
+    @model_validator(mode="after")
+    def check_open_accounts_within_total(self):
+        # Logical constraint: you can't have more currently-open accounts
+        # than total accounts ever opened. Found during Day 8 QA review —
+        # violated in only 1 of 39,252 real training rows (a rare data
+        # quirk, not a real pattern), so this catches obvious bad input
+        # (e.g. a typo) without meaningfully conflicting with real data.
+        if self.open_accounts > self.total_credit_lines:
+            raise ValueError(
+                "open_accounts cannot exceed total_credit_lines "
+                f"(got open_accounts={self.open_accounts}, total_credit_lines={self.total_credit_lines})"
+            )
+        return self
 
     class Config:
         json_schema_extra = {

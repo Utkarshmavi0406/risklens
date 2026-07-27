@@ -18,23 +18,13 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from explain import RiskExplainer  # noqa: E402
+from feature_config import MODEL_FEATURE_ORDER, TERM_COLUMN  # noqa: E402
 
-# Exact column order the model was trained on — copied directly from
-# reports/metrics_xgboost.json's "feature_columns" list. This is the
-# single source of truth for encoding; do not hand-derive it elsewhere.
-MODEL_FEATURE_ORDER = [
-    "loan_amnt", "int_rate", "fico_range_high", "annual_inc", "dti",
-    "emp_length", "open_acc", "total_acc", "revol_util", "delinq_2yrs", "pub_rec",
-    "home_ownership_MORTGAGE", "home_ownership_NONE", "home_ownership_OTHER",
-    "home_ownership_OWN", "home_ownership_RENT",
-    "verification_status_Not Verified", "verification_status_Source Verified",
-    "verification_status_Verified",
-    "purpose_car", "purpose_credit_card", "purpose_debt_consolidation",
-    "purpose_educational", "purpose_home_improvement", "purpose_house",
-    "purpose_major_purchase", "purpose_medical", "purpose_moving", "purpose_other",
-    "purpose_renewable_energy", "purpose_small_business", "purpose_vacation",
-    "purpose_wedding", "term_ 60 months",
-]
+# MODEL_FEATURE_ORDER now imported from feature_config.py — single source
+# of truth (Day 8 QA fix: this list was previously hand-duplicated here,
+# in clean_data.py, and in train_baseline.py — a real maintainability
+# risk, since a future feature change forgotten in even one of the three
+# would silently reintroduce a column-order mismatch bug).
 
 RISK_TIER_THRESHOLDS = {"low": 0.10, "medium": 0.30}
 
@@ -57,7 +47,7 @@ def encode_applicant(applicant) -> pd.DataFrame:
     row["revol_util"] = applicant.revolving_utilization
     row["delinq_2yrs"] = applicant.delinquencies_2yrs
     row["pub_rec"] = applicant.public_records
-    row["term_ 60 months"] = 1 if applicant.term_60_months else 0
+    row[TERM_COLUMN] = 1 if applicant.term_60_months else 0
 
     home_col = f"home_ownership_{applicant.home_ownership.value}"
     if home_col not in row:

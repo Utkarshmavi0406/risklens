@@ -365,6 +365,8 @@ frontend/README.md   (notes the API base URL config point)
 
 ## Day 9 — Testing: End-to-End QA & Polish
 
+> **Note added after a Day 8 capstone session:** A full release-readiness review (Senior QA/Security/Performance lens) was already performed on everything that exists so far — the data pipeline, both models, SHAP explainability, and the FastAPI backend. See `docs/testing_checklist.md` for the complete results: 2 real bugs found and fixed (missing validation upper bounds, a missing cross-field logical constraint), 1 real code-quality issue found and fixed (feature-list duplication across 3 files, consolidated into `src/feature_config.py`), plus a documented performance/security review. **This Day 9 section still applies in full once the frontend exists** — today's pass covered everything that existed *before* the frontend, not the frontend itself, which hasn't been built yet.
+
 **Objective:** Systematically test the full pipeline end-to-end, fix what's broken, and polish the UI. No new features today.
 
 **What I'll learn:** What "production-ready" actually means for a small deployed tool; systematic QA habits instead of ad hoc clicking around.

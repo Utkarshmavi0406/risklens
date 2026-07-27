@@ -16,6 +16,8 @@ import pandas as pd
 import numpy as np
 from pathlib import Path
 
+from feature_config import NUMERIC_FEATURES, TERM_COLUMN, CATEGORICAL_ONEHOT_PREFIXES
+
 RAW_PATH = Path("data/raw/accepted_loans.csv")
 OUT_PATH = Path("data/processed/clean_loans.csv")
 
@@ -32,14 +34,10 @@ FAIRNESS_EXCLUDED_COLUMNS = [
 REDUNDANT_COLUMNS = [
     "installment",  # r=0.93 with loan_amnt — near-collinear, redundant signal
 ]
-
-NUMERIC_FEATURES = [
-    "loan_amnt", "int_rate", "fico_range_high", "annual_inc", "dti",
-    "emp_length", "open_acc", "total_acc", "revol_util", "delinq_2yrs", "pub_rec",
-]
-# Already one-hot encoded in the source data — passed through as-is.
-CATEGORICAL_ONEHOT_PREFIXES = ["home_ownership_", "purpose_", "verification_status_"]
-TERM_COLUMN = "term_ 60 months"  # binary: 1 = 60-month term, 0 = 36-month term
+# NUMERIC_FEATURES, TERM_COLUMN, CATEGORICAL_ONEHOT_PREFIXES now imported
+# from feature_config.py — single source of truth (Day 8 QA fix: these
+# were previously hand-duplicated here and in train_baseline.py /
+# api/model_loader.py, a real maintainability risk found during review).
 
 
 def load_raw(path: Path) -> pd.DataFrame:

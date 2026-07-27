@@ -20,16 +20,13 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 
 from evaluate import evaluate_model, print_report
+from feature_config import NUMERIC_FEATURES, TARGET_COL
 
 DATA_PATH = Path("data/processed/clean_loans.csv")
 MODEL_DIR = Path("models")
 REPORTS_DIR = Path("reports")
-
-NUMERIC_COLS = [
-    "loan_amnt", "int_rate", "fico_range_high", "annual_inc", "dti",
-    "emp_length", "open_acc", "total_acc", "revol_util", "delinq_2yrs", "pub_rec",
-]
-TARGET_COL = "default"
+# NUMERIC_FEATURES, TARGET_COL now imported from feature_config.py —
+# single source of truth (Day 8 QA fix, see src/feature_config.py docstring).
 
 
 def main():
@@ -56,8 +53,8 @@ def main():
     scaler = StandardScaler()
     X_train_scaled = X_train.copy()
     X_test_scaled = X_test.copy()
-    X_train_scaled[NUMERIC_COLS] = scaler.fit_transform(X_train[NUMERIC_COLS])
-    X_test_scaled[NUMERIC_COLS] = scaler.transform(X_test[NUMERIC_COLS])
+    X_train_scaled[NUMERIC_FEATURES] = scaler.fit_transform(X_train[NUMERIC_FEATURES])
+    X_test_scaled[NUMERIC_FEATURES] = scaler.transform(X_test[NUMERIC_FEATURES])
 
     print("\nTraining LogisticRegression(class_weight='balanced')...")
     model = LogisticRegression(class_weight="balanced", max_iter=2000, random_state=42)
