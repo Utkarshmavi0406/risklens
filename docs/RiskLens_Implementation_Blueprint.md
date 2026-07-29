@@ -321,7 +321,16 @@ api/model_loader.py
 
 ---
 
-## Day 8 — Implementation: Frontend
+## Day 8 — Implementation: Frontend (Complete)
+
+**Completed today (capstone Day 9), alongside launch readiness work.** `frontend/index.html` built as a single self-contained file matching the established RiskLens brand identity from the Day 1 pitch deck (navy/ice/teal palette, Cambria display face) for visual consistency across the whole portfolio piece. Form covers all 15 applicant fields, with 3 real sample-applicant quick-select buttons (low/high/medium risk, from `data/sample_applicants.json`), a live results panel with a probability gauge, risk tier badge, and ranked SHAP factors.
+
+**A real bug was found and fixed via actual browser testing, not just visual inspection:** `showState()` compared element IDs (`"errorState"`, `"loadingState"`) against short state names (`"error"`, `"loading"`) passed from call sites — those strings never matched, so both the loading spinner and the error state silently never appeared, even though the underlying logic (API calls, error catching) was completely correct. Found by deliberately triggering an aborted request in a real browser and tracing execution with injected console logging, which showed the catch block executing correctly but the display state never actually changing. Fixed by using the exact element ID strings as the state names everywhere. Reconfirmed working: error state now displays correctly on a failed request, and the loading spinner was confirmed visible during an artificially-delayed real request.
+
+**Full integration verified**, not just the frontend in isolation: `api/main.py` now mounts `frontend/` as static files, served from the same origin as `/predict` and `/health` — tested by starting the real server and confirming the frontend loads at `/`, `data/sample_applicants.json` is reachable, and a full prediction request-response cycle works identically to the API-only tests from Day 7/8 (91.64% probability, exact match).
+
+<details>
+<summary>Original Day 8 plan (for reference — superseded by the results above)</summary>
 
 **Objective:** Build a polished single-page HTML/CSS/JS form that collects applicant details and displays the prediction and explanation live.
 
@@ -360,6 +369,8 @@ frontend/README.md   (notes the API base URL config point)
 **Expected project state / screenshots:** The full form plus a rendered prediction result (with SHAP factors visible) for at least one sample applicant.
 
 **Handoff notes for Day 9:** Paste frontend/index.html and a screenshot into tomorrow's chat. Day 9 is systematic testing and polish — no new features are planned.
+
+</details>
 
 ---
 
